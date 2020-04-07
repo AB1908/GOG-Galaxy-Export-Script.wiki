@@ -46,10 +46,10 @@ We create a temporary [view](https://en.wikipedia.org/wiki/View_\(SQL\)) so that
 sqlite3> CREATE TEMP VIEW UniqueMasterList AS SELECT DISTINCT(MasterList.value) AS info, MasterCopy.value AS title FROM MasterList, MasterList AS MasterCopy WHERE ((MasterList.gamePieceTypeId = 239) OR (MasterList.GamePieceTypeId = 170)) AND ((MasterCopy.gamePieceTypeId = 171) OR (MasterCopy.gamePieceTypeId = 244)) AND (MasterCopy.releaseKey = MasterList.releaseKey);
 ```
 
-Here, one may ask why a self join is necessary. This is because we want to move away from using `gamePieceTypeId` and instead make the title and info part of a single entry or row. We take a unique "info"/"details" value and match it with the second copy of `MasterList`. From there, we select the corresponding `releaseKey` and then select the title's matching the selected `releaseKey` from the `MasterList` copy. Now all we need to do is group all the release keys together, again using `info` as the unique attribute:
+Here, one may ask why a self join is necessary. This is because we want to move away from using `gamePieceTypeId` and instead make the title and info part of a single entry or row. We take a unique "info"/"details" value and match it with the second copy of `MasterList`. From there, we select the corresponding `releaseKey` and then select the title's matching the selected `releaseKey` from the `MasterList` copy. Now all we need to do is add the `releaseKey` from each title and group them all together to display all the platforms under a single title. Again we use `info` as the unique attribute:
 
 ```
 SELECT UniqueMasterList.title, GROUP_CONCAT(DISTINCT MasterList.releaseKey), UniqueMasterList.info FROM UniqueMasterList, MasterList WHERE UniqueMasterList.info = MasterList.value GROUP BY UniqueMasterList.info ORDER BY UniqueMasterList.title;
 ```
 
-The `ORDER BY` clause simply sorts the results alphabetically.
+We perform another join operation, this time on `MasterList` to select all entries that match a particular title based on the `info` attribute and add them together by concatenating those strings. To group them under a title, we use [`GROUP BY`](https://en.wikipedia.org/wiki/Select_\(SQL\)) while the [`ORDER BY`](https://en.wikipedia.org/wiki/Select_\(SQL\)) clause simply sorts the results alphabetically.
