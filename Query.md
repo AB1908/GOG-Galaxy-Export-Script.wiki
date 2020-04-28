@@ -18,7 +18,7 @@ sqlite3> .tables
 ```
 
 This will give you a list of available tables. Of these, three are our primary concern. They are
-- `OwnedGames`: Contains a list of all games we have using `releaseKey` which is the only relevant column.
+- `GameLinks`: Contains a list of all games we have using `releaseKey` which is the only relevant column.
 - `GamePieces`: Contains a list of **all** the data used by the launcher and **not just what you own**. This includes the rows `releaseKey`, `gamePieceTypeId` and `value`. (The other columns are irrelevant.)
 - `GamePieceTypes`: Contains a **region specific** list of which `gamePieceTypeId` maps to what type of `value`.
 
@@ -56,13 +56,13 @@ Example output:
 171|originalTitle
 ```
 
-We need to obtain all the `value`s pertaining to our owned games from the `OwnedGames` table. We can accomplish this using a [`JOIN`](https://en.wikipedia.org/wiki/Join_\(SQL\)). Here's the corresponding query:
+We need to obtain all the `value`s pertaining to our owned games from the `GameLinks` table. We can accomplish this using a [`JOIN`](https://en.wikipedia.org/wiki/Join_\(SQL\)). Here's the corresponding query:
 
 ```
-sqlite3> CREATE TEMP VIEW MasterList AS SELECT GamePieces.releaseKey, GamePieces.gamePieceTypeId, GamePieces.value FROM OwnedGames JOIN GamePieces ON OwnedGames.releaseKey = GamePieces.releaseKey;
+sqlite3> CREATE TEMP VIEW MasterList AS SELECT GamePieces.releaseKey, GamePieces.gamePieceTypeId, GamePieces.value FROM GameLinks JOIN GamePieces ON GameLinks.releaseKey = GamePieces.releaseKey;
 ```
 
-We create a temporary [view](https://en.wikipedia.org/wiki/View_\(SQL\)) so that it doesn't persist in the database and use a `SELECT` clause such that we select only those games' values which are present in the `OwnedGames` database. This actually contains a lot of duplicates as many games with different release key may actually be the same title. We could select unique titles, but then naming variations would cause issues. For example: Batman: Arkham Knight vs Batman - Arkham Knight. A simpler method would be to select by metadata as these remain unique to the game regardless of its title. So our next query is:
+We create a temporary [view](https://en.wikipedia.org/wiki/View_\(SQL\)) so that it doesn't persist in the database and use a `SELECT` clause such that we select only those games' values which are present in the `GameLinks` database. This actually contains a lot of duplicates as many games with different release key may actually be the same title. We could select unique titles, but then naming variations would cause issues. For example: Batman: Arkham Knight vs Batman - Arkham Knight. A simpler method would be to select by metadata as these remain unique to the game regardless of its title. So our next query is:
 
 ```
 sqlite3> CREATE TEMP VIEW UniqueMasterList AS SELECT DISTINCT(MasterList.value) AS metadata, MasterCopy.value AS title FROM MasterList, MasterList AS MasterCopy WHERE ((MasterList.gamePieceTypeId = 239) OR (MasterList.GamePieceTypeId = 170)) AND ((MasterCopy.gamePieceTypeId = 171) OR (MasterCopy.gamePieceTypeId = 244)) AND (MasterCopy.releaseKey = MasterList.releaseKey);
